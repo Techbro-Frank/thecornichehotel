@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, BedDouble, RefreshCw, XCircle, LogIn, LogOut } from "lucide-react";
+import Link from "next/link";
+import { Bell, Check, BedDouble, RefreshCw, XCircle, LogIn, LogOut, CalendarDays } from "lucide-react";
 
 interface NotificationRow {
   id: number;
@@ -67,16 +68,25 @@ export default function NotificationsClient() {
   return (
     <main className="min-h-screen bg-beige pt-10 pb-20">
       <div className="container-luxury max-w-3xl mx-auto">
-        <div className="flex items-center gap-3 mb-8">
-          <Bell size={22} className="text-gold" />
-          <h1 className="font-[family-name:var(--font-heading)] text-2xl text-dark tracking-[0.05em] uppercase font-light">
-            Front Desk Notifications
-          </h1>
-          {unreadCount > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">
-              {unreadCount}
-            </span>
-          )}
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-3">
+            <Bell size={22} className="text-gold" />
+            <h1 className="font-[family-name:var(--font-heading)] text-2xl text-dark tracking-[0.05em] uppercase font-light">
+              Front Desk Notifications
+            </h1>
+            {unreadCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-semibold text-white">
+                {unreadCount}
+              </span>
+            )}
+          </div>
+          <Link
+            href="/admin/availability"
+            className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors"
+          >
+            <CalendarDays size={14} />
+            Availability
+          </Link>
         </div>
 
         {notifications.length === 0 && (
