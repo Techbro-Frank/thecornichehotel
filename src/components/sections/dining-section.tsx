@@ -61,7 +61,7 @@ export default function DiningSection() {
       <div className="relative h-[70vh] md:h-[80vh] overflow-hidden">
         <div className="dining-image absolute inset-0 w-full h-[120%] -top-[10%]">
           <Image
-            src="/images/Corniche-bistro-restaurant.png"
+            src="/images/Corniche-bistro-restaurant.jpg"
             alt="Corniche Bistro & Restaurant"
             fill
             sizes="100vw"

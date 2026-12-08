@@ -25,31 +25,31 @@ gsap.registerPlugin(ScrollTrigger);
 
 const P = "/images/View Photos/";
 
-const heroImage = `${P}image copy 5.png`; // branded night signage — the strongest hero shot
-const welcomeImage = `${P}image copy 9.png`; // reception & entrance — first-impression welcome
-const boutiqueImage = `${P}image copy 3.png`; // architectural walkway — "elegant architecture"
-const locationImage = `${P}image copy 15.png`; // full daytime exterior — location/context banner
+const heroImage = `${P}image copy 5.jpg`; // branded night signage — the strongest hero shot
+const welcomeImage = `${P}image copy 9.jpg`; // reception & entrance — first-impression welcome
+const boutiqueImage = `${P}image copy 3.jpg`; // architectural walkway — "elegant architecture"
+const locationImage = `${P}image copy 15.jpg`; // full daytime exterior — location/context banner
 
 const roomTeasers = [
-  { src: `${P}image copy 13.png`, caption: "Rest, Reimagined" },
-  { src: `${P}image copy 7.png`, caption: "Warm, Considered Interiors" },
-  { src: `${P}image.png`, caption: "Comfort In Every Detail" },
+  { src: `${P}image copy 13.jpg`, caption: "Rest, Reimagined" },
+  { src: `${P}image copy 7.jpg`, caption: "Warm, Considered Interiors" },
+  { src: `${P}image.jpg`, caption: "Comfort In Every Detail" },
 ];
 
 const diningTeasers = [
-  { src: `${P}image copy 10.png`, caption: "Fine Dining" },
-  { src: `${P}image copy 14.png`, caption: "Cocktails & Conversation" },
-  { src: `${P}image copy.png`, caption: "Al Fresco Moments" },
+  { src: `${P}image copy 10.jpg`, caption: "Fine Dining" },
+  { src: `${P}image copy 14.jpg`, caption: "Cocktails & Conversation" },
+  { src: `${P}image copy.jpg`, caption: "Al Fresco Moments" },
 ];
 
 /** Remaining photos, shown in a continuous auto-scrolling marquee. */
 const galleryImages = [
-  `${P}image copy 2.png`,
-  `${P}image copy 4.png`,
-  `${P}image copy 6.png`,
-  `${P}image copy 8.png`,
-  `${P}image copy 11.png`,
-  `${P}image copy 12.png`,
+  `${P}image copy 2.jpg`,
+  `${P}image copy 4.jpg`,
+  `${P}image copy 6.jpg`,
+  `${P}image copy 8.jpg`,
+  `${P}image copy 11.jpg`,
+  `${P}image copy 12.jpg`,
 ];
 
 const boutiqueHighlights = [

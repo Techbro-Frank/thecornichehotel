@@ -67,6 +67,10 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // Photos in /public are pre-resized to <=1920px JPEGs, so they are served
+    // straight from the CDN. This keeps the site inside the Hobby plan's
+    // Image Optimization limits (cache reads / transformations).
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

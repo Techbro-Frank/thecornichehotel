@@ -77,7 +77,7 @@ export default function AboutPreview() {
             className="relative aspect-[4/5] bg-beige-light overflow-hidden"
           >
             <Image
-              src="/images/Luxury Lobby Interior.png"
+              src="/images/Luxury Lobby Interior.jpg"
               alt="The Corniche Hotel Luxury Lobby Interior"
               fill
               className="object-cover transition-transform duration-[1.5s] hover:scale-105"

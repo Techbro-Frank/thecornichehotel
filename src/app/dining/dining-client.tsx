@@ -40,11 +40,11 @@ const P = "/images/View Photos/";
 
 /** Restaurant & bar photos only, per brief — cycles as a full-bleed slideshow. */
 const slides = [
-  `${P}image copy 10.png`,
-  `${P}image copy 12.png`,
-  `${P}image copy 4.png`,
-  `${P}image copy 14.png`,
-  `${P}image copy.png`,
+  `${P}image copy 10.jpg`,
+  `${P}image copy 12.jpg`,
+  `${P}image copy 4.jpg`,
+  `${P}image copy 14.jpg`,
+  `${P}image copy.jpg`,
 ];
 
 /**

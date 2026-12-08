@@ -9,7 +9,7 @@ import ContactClient from "./contact-client";
 
 const description =
   "Get in touch with The Corniche Hotel — reservations, dining enquiries, and directions to our Lekki Phase 1 location.";
-const ogImage = "/images/View%20Photos/image%20copy%2011.png";
+const ogImage = "/images/View%20Photos/image%20copy%2011.jpg";
 
 export const metadata: Metadata = {
   title: "Contact Us",
