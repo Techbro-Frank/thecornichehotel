@@ -15,7 +15,7 @@ import Footer from "@/components/layout/footer";
 import SectionHeading from "@/components/shared/section-heading";
 import { BRAND } from "@/lib/constants";
 
-const CONTACT_IMAGE = "/images/View Photos/image copy 11.png";
+const CONTACT_IMAGE = "/images/View Photos/image copy 11.jpg";
 
 const GOOGLE_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
   `${BRAND.name}, ${BRAND.address}`

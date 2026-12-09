@@ -15,7 +15,7 @@ import DiningClient from "./dining-client";
 
 const description =
   "The Corniche Bistro — fine dining and cocktails in Lekki Phase 1, Lagos. View our food and drinks menu.";
-const ogImage = "/images/Corniche-bistro-restaurant.png";
+const ogImage = "/images/Corniche-bistro-restaurant.jpg";
 
 export const metadata: Metadata = {
   title: "The Corniche Bistro",

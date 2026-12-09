@@ -14,6 +14,7 @@ import { getRoomBySlug, getEffectiveRoomTypeId } from "@/lib/rooms-data";
 import { getLiveAvailability } from "@/lib/channel-manager";
 import { createPendingOrder, markOrderFailed, type NewOrderItemInput } from "@/lib/orders";
 import { initializeTransaction } from "@/lib/paystack";
+import { ONLINE_BOOKING_PAUSED, BOOKING_PAUSED_MESSAGE } from "@/lib/booking-pause";
 
 const itemSchema = z.object({
   roomSlug: z.string().min(1),
@@ -36,6 +37,10 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (ONLINE_BOOKING_PAUSED) {
+    return NextResponse.json({ error: BOOKING_PAUSED_MESSAGE }, { status: 503 });
+  }
+
   const json = await request.json().catch(() => null);
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) {

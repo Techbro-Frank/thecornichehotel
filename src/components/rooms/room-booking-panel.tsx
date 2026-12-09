@@ -136,7 +136,11 @@ export default function RoomBookingPanel({ room }: { room: RoomDetails }) {
                   </button>
                 </>
               ) : (
-                <p className="text-xs text-muted">Live availability isn&rsquo;t connected for this room yet — contact us to book directly.</p>
+                <p className="text-xs text-muted">
+                  {result.paused
+                    ? "Online booking is temporarily unavailable. Please call or WhatsApp 0903 460 0000 to book."
+                    : "Live availability isn\u2019t connected for this room yet — contact us to book directly."}
+                </p>
               )}
             </div>
           )}

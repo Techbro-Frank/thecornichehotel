@@ -264,9 +264,11 @@ function BookSearch({ rooms }: { rooms: RoomDetails[] }) {
       {searched && !error && results && (
         <div className="mt-6">
           <p className="label-uppercase text-center mb-6">
-            {results.some((r) => r.configured)
-              ? `Availability for ${checkIn} → ${checkOut}`
-              : "Live availability isn't connected yet — showing standard rates"}
+            {results.some((r) => r.paused)
+              ? "Online booking is temporarily unavailable — please call or WhatsApp 0903 460 0000 to book."
+              : results.some((r) => r.configured)
+                ? `Availability for ${checkIn} → ${checkOut}`
+                : "Live availability isn't connected yet — showing standard rates"}
           </p>
 
           <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,340px))] justify-center gap-6">

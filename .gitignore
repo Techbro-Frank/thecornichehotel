@@ -46,3 +46,7 @@ build.log
 dev_pty.log
 dev_webpack.log
 server.log
+
+# booking audit output (contains guest details)
+booking-audit-*.md
+.env.audit
