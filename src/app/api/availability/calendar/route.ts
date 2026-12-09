@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eachDayOfInterval, endOfMonth, format, isBefore, startOfDay, startOfMonth } from "date-fns";
 import { getRoomBySlug, getEffectiveRoomTypeId } from "@/lib/rooms-data";
 import { getLiveAvailability, ChannelManagerError } from "@/lib/channel-manager";
+import { ONLINE_BOOKING_PAUSED, BOOKING_PAUSED_MESSAGE } from "@/lib/booking-pause";
 
 export interface CalendarDay {
   date: string; // YYYY-MM-DD
@@ -27,6 +28,10 @@ export async function GET(request: NextRequest) {
 
   if (!roomSlug || !month || !/^\d{4}-\d{2}$/.test(month)) {
     return NextResponse.json({ error: "roomSlug and month (YYYY-MM) are required" }, { status: 400 });
+  }
+
+  if (ONLINE_BOOKING_PAUSED) {
+    return NextResponse.json({ error: BOOKING_PAUSED_MESSAGE, paused: true }, { status: 503 });
   }
 
   const room = getRoomBySlug(roomSlug);

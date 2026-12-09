@@ -10,6 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllRooms, getEffectiveRoomTypeId } from "@/lib/rooms-data";
 import { getLiveAvailability, ChannelManagerError } from "@/lib/channel-manager";
+import { ONLINE_BOOKING_PAUSED } from "@/lib/booking-pause";
 
 export interface AvailabilityResult {
   slug: string;
@@ -22,6 +23,8 @@ export interface AvailabilityResult {
   nightlyRate: number | null;
   totalPrice: number | null;
   available: boolean | null;
+  /** True when online booking is paused site-wide (see booking-pause.ts). */
+  paused?: boolean;
 }
 
 export async function GET(request: NextRequest) {
@@ -40,6 +43,10 @@ export async function GET(request: NextRequest) {
     rooms.map(async (room): Promise<AvailabilityResult> => {
       const base = { slug: room.slug, name: room.name, price: room.price };
       const effectiveRoomTypeId = getEffectiveRoomTypeId(room.slug);
+
+      if (ONLINE_BOOKING_PAUSED) {
+        return { ...base, configured: false, paused: true, roomTypeId: null, roomsAvailable: null, nightlyRate: null, totalPrice: null, available: null };
+      }
 
       if (effectiveRoomTypeId == null) {
         return { ...base, configured: false, roomTypeId: null, roomsAvailable: null, nightlyRate: null, totalPrice: null, available: null };
@@ -70,5 +77,5 @@ export async function GET(request: NextRequest) {
     })
   );
 
-  return NextResponse.json({ checkIn, checkOut, rooms: results });
+  return NextResponse.json({ checkIn, checkOut, paused: ONLINE_BOOKING_PAUSED, rooms: results });
 }
