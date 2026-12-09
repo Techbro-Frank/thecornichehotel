@@ -2,14 +2,12 @@
 
 /**
  * @file InteractiveAvailabilityCalendar — guest-facing, click-to-pick-dates calendar
- * @description Guest-facing replacement for the old read-only dot calendar.
- *   Only two states shown (Available / Fully Booked) — a third "low" tier
- *   just confused guests who only need a yes/no answer. Click a day to set
- *   check-in, click a later day to set check-out; the range in between is
- *   validated against real per-night availability (same /api/availability/calendar
- *   data already used elsewhere) before it's accepted, so a guest can never
- *   select a stay that crosses a fully booked night. Always visible on the
- *   room page — no toggle to find it behind.
+ * @description Two states shown (Available in green / Unavailable or Blocked in red).
+ *   Click an available day to set check-in, click a later day to set check-out;
+ *   every night in between is validated against live per-night availability
+ *   (including website-only room blocks). Any blocked dates render in red for
+ *   the entire start-to-end range and display the admin's block reason below
+ *   the calendar grid and on day hover.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +16,30 @@ import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import type { CalendarDay } from "@/app/api/availability/calendar/route";
 
 const WEEKDAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+
+interface BlockedSpan {
+  start: string;
+  end: string;
+  reason: string;
+}
+
+function groupBlockedSpans(days: CalendarDay[]): BlockedSpan[] {
+  const spans: BlockedSpan[] = [];
+  for (const day of days) {
+    if (!day.blocked || !day.blockReason) continue;
+    const prev = spans[spans.length - 1];
+    if (prev && prev.reason === day.blockReason) {
+      const prevDay = Number(prev.end.split("-")[2]);
+      const curDay = Number(day.date.split("-")[2]);
+      if (curDay === prevDay + 1) {
+        prev.end = day.date;
+        continue;
+      }
+    }
+    spans.push({ start: day.date, end: day.date, reason: day.blockReason });
+  }
+  return spans;
+}
 
 export default function InteractiveAvailabilityCalendar({
   roomSlug,
@@ -84,7 +106,7 @@ export default function InteractiveAvailabilityCalendar({
     // No check-in chosen yet, or restarting from an earlier/equal day — either way,
     // the day being clicked must itself be a bookable night to serve as check-in.
     if (!pendingStart || dateStr <= pendingStart) {
-      if ((info.roomsAvailable ?? 0) === 0) return;
+      if ((info.roomsAvailable ?? 0) === 0 || !info.available) return;
       setPendingStart(dateStr);
       setSelectError(null);
       return;
@@ -97,7 +119,12 @@ export default function InteractiveAvailabilityCalendar({
       .map((d) => format(d, "yyyy-MM-dd"));
     const blockedNight = nights.find((n) => !isNightOpen(n));
     if (blockedNight) {
-      setSelectError("That stretch crosses a fully booked night — pick an earlier check-out, or a different check-in.");
+      const reason = dayInfo(blockedNight)?.blockReason;
+      setSelectError(
+        reason
+          ? `Unavailable on those dates (${reason}) — pick an earlier check-out, or a different check-in.`
+          : "That stretch crosses an unavailable night — pick an earlier check-out, or a different check-in."
+      );
       return;
     }
 
@@ -110,6 +137,7 @@ export default function InteractiveAvailabilityCalendar({
     format(d, "yyyy-MM-dd")
   );
   const leadingBlanks = daysInMonth.length > 0 ? getDay(parseISO(daysInMonth[0])) : 0;
+  const blockedSpans = monthDays ? groupBlockedSpans(monthDays) : [];
 
   return (
     <div className="bg-white border border-border p-5">
@@ -139,7 +167,7 @@ export default function InteractiveAvailabilityCalendar({
         ) : checkIn && checkOut ? (
           <>
             Selected: <span className="text-dark font-medium">{format(parseISO(checkIn), "MMM d")} → {format(parseISO(checkOut), "MMM d, yyyy")}</span>.
-            Click a day to change your check-in.
+            Click an available day to change your check-in.
           </>
         ) : (
           "Click a day to set check-in, then another to set check-out."
@@ -167,11 +195,12 @@ export default function InteractiveAvailabilityCalendar({
           ))}
           {monthDays.map((day) => {
             const isPast = day.available == null;
-            const isBooked = !isPast && day.roomsAvailable === 0;
+            const isBooked = !isPast && (day.roomsAvailable === 0 || day.available === false);
             const isOpen = !isPast && !isBooked;
             const isPendingStart = pendingStart === day.date;
-            // Confirmed range: every night from checkIn up to (excluding) checkOut.
-            const inConfirmedRange = day.date >= checkIn && day.date < checkOut;
+            // Confirmed range: every night from checkIn up to (excluding) checkOut,
+            // never overriding an unavailable/blocked day with gold.
+            const inConfirmedRange = !isBooked && day.date >= checkIn && day.date < checkOut;
             const dayNum = Number(day.date.split("-")[2]);
 
             return (
@@ -184,13 +213,13 @@ export default function InteractiveAvailabilityCalendar({
                   isPast
                     ? "Not bookable"
                     : isBooked
-                      ? "Fully booked"
+                      ? day.blockReason || "Unavailable / Fully booked"
                       : `${day.roomsAvailable} room${day.roomsAvailable === 1 ? "" : "s"} available`
                 }
                 className={`aspect-square rounded-sm text-xs font-medium transition-colors flex items-center justify-center
                   ${isPast ? "text-muted/30 cursor-default" : ""}
-                  ${isBooked && !pendingStart ? "bg-red-50 text-red-300 cursor-not-allowed" : ""}
-                  ${isBooked && pendingStart ? "bg-red-50 text-red-400 hover:bg-red-100 cursor-pointer" : ""}
+                  ${isBooked && !pendingStart ? "bg-red-100 text-red-600 cursor-not-allowed" : ""}
+                  ${isBooked && pendingStart ? "bg-red-100 text-red-500 hover:bg-red-200 cursor-pointer" : ""}
                   ${isOpen && !inConfirmedRange && !isPendingStart ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer" : ""}
                   ${isPendingStart ? "bg-white text-dark ring-2 ring-gold font-semibold" : ""}
                   ${inConfirmedRange ? "bg-gold text-dark font-semibold" : ""}
@@ -203,6 +232,25 @@ export default function InteractiveAvailabilityCalendar({
         </div>
       )}
 
+      {blockedSpans.length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          {blockedSpans.map((span) => (
+            <div
+              key={`${span.start}-${span.end}-${span.reason}`}
+              className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2 rounded-sm"
+            >
+              <span className="font-medium">
+                {span.start === span.end
+                  ? format(parseISO(span.start), "MMM d")
+                  : `${format(parseISO(span.start), "MMM d")} – ${format(parseISO(span.end), "MMM d")}`}
+                :
+              </span>{" "}
+              {span.reason}
+            </div>
+          ))}
+        </div>
+      )}
+
       {selectError && <p className="text-xs text-red-600 mt-3">{selectError}</p>}
 
       <div className="flex flex-wrap items-center gap-4 mt-4 pt-4 border-t border-border text-[11px] text-muted">
@@ -210,7 +258,7 @@ export default function InteractiveAvailabilityCalendar({
           <span className="w-2.5 h-2.5 rounded-sm bg-emerald-50 border border-emerald-200" /> Available
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-red-50 border border-red-200" /> Fully Booked
+          <span className="w-2.5 h-2.5 rounded-sm bg-red-100 border border-red-300" /> Unavailable / Blocked
         </span>
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-sm bg-gold" /> Your Selected Dates

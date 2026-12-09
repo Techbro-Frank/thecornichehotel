@@ -80,11 +80,12 @@ function ResultCard({
           <Image src={room.images[0]} alt={r.name} fill sizes="400px" className="object-cover" />
           {r.configured && (
             <span
-              className={`absolute top-3 right-3 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full text-white ${
+              title={soldOut ? (r.blockReason || "Fully Booked") : undefined}
+              className={`absolute top-3 right-3 max-w-[calc(100%-1.5rem)] truncate text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full text-white ${
                 soldOut ? "bg-red-600" : "bg-emerald-600"
               }`}
             >
-              {soldOut ? "Fully Booked" : `${r.roomsAvailable} Room${r.roomsAvailable === 1 ? "" : "s"} Left`}
+              {soldOut ? (r.blockReason || "Fully Booked") : `${r.roomsAvailable} Room${r.roomsAvailable === 1 ? "" : "s"} Left`}
             </span>
           )}
         </div>
@@ -94,9 +95,12 @@ function ResultCard({
         <h3 className="font-[family-name:var(--font-heading)] text-lg text-dark tracking-[0.08em] uppercase font-light mb-3">
           {r.name}
         </h3>
-        <p className="text-sm text-muted mb-5">
-          {r.configured && r.totalPrice ? `₦${r.totalPrice.toLocaleString()} total` : r.price}
+        <p className="text-sm text-muted mb-3">
+          {r.configured && r.totalPrice && !soldOut ? `₦${r.totalPrice.toLocaleString()} total` : r.price}
         </p>
+        {soldOut && r.blockReason && (
+          <p className="text-xs text-red-600 mb-4">{r.blockReason}</p>
+        )}
 
         <div className="w-full mt-auto space-y-2">
           {qty > 0 ? (
@@ -134,7 +138,7 @@ function ResultCard({
             >
               <span className="flex items-center justify-center gap-2">
                 <ShoppingBag size={15} />
-                {exceedsAvailable ? "Not Enough Rooms" : "Add to Cart"}
+                {soldOut ? "Unavailable" : exceedsAvailable ? "Not Enough Rooms" : "Add to Cart"}
               </span>
             </button>
           )}

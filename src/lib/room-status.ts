@@ -10,10 +10,10 @@
  *   the old day-by-day-per-room-type approach (one bulk bookings fetch for
  *   the whole hotel instead of hundreds of individual day checks).
  *
- *   A block made via /admin/block-rooms is a real Anli booking, so it shows
- *   up here the same as any guest reservation — correctly "reserved" (or
- *   "guest_in_house" if it covers today). Its own reason/label only shows on
- *   the Block Rooms page itself.
+ *   Website-only room blocks from /admin/block-rooms do NOT touch Anli, so
+ *   physical room occupancy here reflects real Anli reservations only. Active
+ *   website blocks for the viewed month are returned alongside the physical grid
+ *   so staff can also see which room types are blocked on the website.
  */
 
 import { getRoomTypes, listBookings, type AnliBookingListItem } from "@/lib/channel-manager";

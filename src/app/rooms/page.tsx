@@ -1,26 +1,16 @@
 /**
  * @file Rooms & Suites Page — Server wrapper
  * @description Reads the full room catalogue (photos, pricing, specs) from
- *   the shared rooms-data module and hands it to the client component that
- *   renders the interactive grid. Exports page metadata — this file must
- *   stay a Server Component for that (metadata can't be exported alongside
- *   "use client").
- *
- *   Also checks today -> tomorrow live availability for every room (same
- *   default range used everywhere else in the app) so "Book Now" can turn
- *   into "Fully Booked" here instead of always showing regardless of
- *   whether the room is actually sellable right now. This page has no date
- *   picker of its own, so "today -> tomorrow" is the one range it can
- *   meaningfully check without one — a block or real booking that only
- *   covers later dates correctly leaves this showing "Book Now" (today
- *   itself is still open); it's only "Fully Booked" when today specifically
- *   has zero rooms left, same logic as a guest would see if they searched
- *   with no dates changed.
+ *   the shared rooms-data module and checks today -> tomorrow live
+ *   availability (combined with website-only room blocks) per room so
+ *   "Book Now" shows the block reason or "Fully Booked" when unavailable.
  */
 
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { getAllRooms, getEffectiveRoomTypeId } from "@/lib/rooms-data";
 import { getLiveAvailability, ChannelManagerError } from "@/lib/channel-manager";
+import { BLOCK_ALL_SENTINEL, getRangeBlockSummary } from "@/lib/room-blocks";
 import { todayISO, addDaysISO } from "@/lib/utils";
 import RoomsClient from "./rooms-client";
 
@@ -37,25 +27,40 @@ export const metadata: Metadata = {
 };
 
 export default async function RoomsPage() {
+  await connection();
   const rooms = getAllRooms();
   const checkIn = todayISO();
   const checkOut = addDaysISO(checkIn, 1);
 
   const soldOutBySlug: Record<string, boolean> = {};
+  const blockReasonBySlug: Record<string, string> = {};
+
   await Promise.all(
     rooms.map(async (room) => {
       const roomTypeId = getEffectiveRoomTypeId(room.slug);
       if (roomTypeId == null) return;
+
+      const blockSummary = await getRangeBlockSummary(roomTypeId, checkIn, checkOut);
+
       try {
         const live = await getLiveAvailability({ roomTypeId, checkInDate: checkIn, checkOutDate: checkOut });
         const match = live.roomTypes.find((rt) => rt.roomTypeId === roomTypeId) ?? live.roomTypes[0];
-        soldOutBySlug[room.slug] = match?.roomsAvailable === 0;
+        const effectiveAvailable = Math.max(0, (match?.roomsAvailable ?? 0) - blockSummary.maxBlockedUnits);
+        soldOutBySlug[room.slug] = effectiveAvailable === 0;
+        if (effectiveAvailable === 0 && blockSummary.maxBlockedUnits > 0 && blockSummary.reasons.length > 0) {
+          blockReasonBySlug[room.slug] = blockSummary.reasons.join(" · ");
+        }
       } catch (err) {
         if (!(err instanceof ChannelManagerError)) throw err;
-        // Anli unreachable for this room right now — don't block the whole page, just show "Book Now" as normal.
+        if (blockSummary.maxBlockedUnits >= BLOCK_ALL_SENTINEL) {
+          soldOutBySlug[room.slug] = true;
+          if (blockSummary.reasons.length > 0) {
+            blockReasonBySlug[room.slug] = blockSummary.reasons.join(" · ");
+          }
+        }
       }
     })
   );
 
-  return <RoomsClient rooms={rooms} soldOutBySlug={soldOutBySlug} />;
+  return <RoomsClient rooms={rooms} soldOutBySlug={soldOutBySlug} blockReasonBySlug={blockReasonBySlug} />;
 }

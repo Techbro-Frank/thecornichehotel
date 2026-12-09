@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/admin-auth";
 import { getMonthRoomStatus } from "@/lib/room-status";
+import { listActiveBlocksInMonth } from "@/lib/room-blocks";
 
 export async function GET(request: NextRequest) {
   const session = await getAdminSession();
@@ -18,9 +19,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "month (YYYY-MM) is required" }, { status: 400 });
   }
 
+  const [year, monthNum] = month.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(year, monthNum, 0)).getUTCDate();
+  const monthStart = `${month}-01`;
+  const monthEnd = `${month}-${String(daysInMonth).padStart(2, "0")}`;
+
   try {
-    const rooms = await getMonthRoomStatus(month);
-    return NextResponse.json({ month, rooms });
+    const [rooms, websiteBlocks] = await Promise.all([
+      getMonthRoomStatus(month),
+      listActiveBlocksInMonth(monthStart, monthEnd),
+    ]);
+    return NextResponse.json({ month, rooms, websiteBlocks });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Could not load room status" }, { status: 502 });
   }

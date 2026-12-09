@@ -97,11 +97,13 @@ async function createDb(): Promise<Client> {
   }
 
   // CREATE TABLE IF NOT EXISTS doesn't add columns to a table that already
-  // exists — this one post-dates the original room_blocks table.
-  try {
-    await client.execute("ALTER TABLE room_blocks ADD COLUMN room_numbers TEXT");
-  } catch {
-    // already has the column — fine
+  // exists — these post-date the original room_blocks table.
+  for (const col of ["room_numbers TEXT", "internal_note TEXT"]) {
+    try {
+      await client.execute(`ALTER TABLE room_blocks ADD COLUMN ${col}`);
+    } catch {
+      // already has the column — fine
+    }
   }
 
   return client;

@@ -29,6 +29,15 @@ interface PhysicalRoomStatus {
   days: RoomDayCell[];
 }
 
+interface WebsiteBlockSummary {
+  id: number;
+  anli_room_type_id: number;
+  start_date: string;
+  end_date: string;
+  rooms_count: number;
+  reason: string | null;
+}
+
 const STATUS_LABELS: Record<RoomDayStatus, string> = {
   available: "Available",
   reserved: "Reserved",
@@ -45,7 +54,7 @@ const STATUS_CLASSES: Record<RoomDayStatus, string> = {
 
 export default function AvailabilityDashboardClient() {
   const [cursor, setCursor] = useState(() => startOfMonth(new Date()));
-  const [cache, setCache] = useState<Record<string, PhysicalRoomStatus[]>>({});
+  const [cache, setCache] = useState<Record<string, { rooms: PhysicalRoomStatus[]; websiteBlocks: WebsiteBlockSummary[] }>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -61,7 +70,9 @@ export default function AvailabilityDashboardClient() {
   }
 
   const monthKey = format(cursor, "yyyy-MM");
-  const rooms = cache[monthKey];
+  const cached = cache[monthKey];
+  const rooms = cached?.rooms;
+  const websiteBlocks = cached?.websiteBlocks ?? [];
 
   useEffect(() => {
     const myRequest = ++requestId.current;
@@ -76,7 +87,7 @@ export default function AvailabilityDashboardClient() {
       })
       .then((data) => {
         if (requestId.current !== myRequest) return;
-        setCache((prev) => ({ ...prev, [monthKey]: data.rooms }));
+        setCache((prev) => ({ ...prev, [monthKey]: { rooms: data.rooms, websiteBlocks: data.websiteBlocks ?? [] } }));
       })
       .catch(() => {
         if (requestId.current === myRequest) setError("Could not load room status — try flipping the month back and forward.");
@@ -90,12 +101,12 @@ export default function AvailabilityDashboardClient() {
   const daysInMonth = rooms?.[0]?.days.length ?? 0;
   const dayNumbers = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
-  const groups: { typeName: string; rooms: PhysicalRoomStatus[] }[] = [];
+  const groups: { typeId: number; typeName: string; rooms: PhysicalRoomStatus[] }[] = [];
   if (rooms) {
     for (const room of rooms) {
       let group = groups.find((g) => g.typeName === room.roomTypeName);
       if (!group) {
-        group = { typeName: room.roomTypeName, rooms: [] };
+        group = { typeId: room.roomTypeId, typeName: room.roomTypeName, rooms: [] };
         groups.push(group);
       }
       group.rooms.push(room);
@@ -111,8 +122,7 @@ export default function AvailabilityDashboardClient() {
         </h1>
       </div>
       <p className="text-sm text-muted mb-6">
-        Live from Anli, same data as the website — not a separate record. Each day shows exactly one of four
-        states for that specific room.
+        Physical room occupancy live from Anli. Website-only blocks (if any) are shown next to each room type and do not affect Anli.
       </p>
 
       <div className="bg-white border border-border p-4 md:p-6">
@@ -179,19 +189,30 @@ export default function AvailabilityDashboardClient() {
               <tbody>
                 {groups.map((group) => {
                   const collapsed = collapsedGroups.has(group.typeName);
+                  const typeBlocks = websiteBlocks.filter((b) => b.anli_room_type_id === group.typeId);
                   return (
                     <Fragment key={group.typeName}>
                       <tr>
                         <td colSpan={daysInMonth + 1} className="pt-4 pb-1">
-                          <button
-                            type="button"
-                            onClick={() => toggleGroup(group.typeName)}
-                            className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-dark hover:text-gold transition-colors"
-                          >
-                            <ChevronDown size={14} className={`transition-transform ${collapsed ? "-rotate-90" : ""}`} />
-                            {group.typeName}
-                            <span className="text-muted font-normal normal-case">· {group.rooms.length} room(s)</span>
-                          </button>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => toggleGroup(group.typeName)}
+                              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-dark hover:text-gold transition-colors"
+                            >
+                              <ChevronDown size={14} className={`transition-transform ${collapsed ? "-rotate-90" : ""}`} />
+                              {group.typeName}
+                              <span className="text-muted font-normal normal-case">· {group.rooms.length} room(s)</span>
+                            </button>
+                            {typeBlocks.map((b) => (
+                              <span
+                                key={b.id}
+                                className="text-[11px] bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-sm"
+                              >
+                                Website blocked {b.start_date} → {b.end_date}: {b.reason ?? "Blocked"}
+                              </span>
+                            ))}
+                          </div>
                         </td>
                       </tr>
                       {!collapsed &&

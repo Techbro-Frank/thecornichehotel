@@ -1,29 +1,25 @@
 "use client";
 
 /**
- * @file BlockRoomsClient — take rooms off sale for a date range
- * @description Submitting creates real Anli hold bookings for the room type
- *   (guest "HOTEL HOLD — Not a Guest") — that's what actually removes them
- *   from sale everywhere (search, calendars, checkout all read Anli's live
- *   availability directly, so nothing else needs to know about the block).
- *   Unblocking cancels those same hold bookings. Reads every Anli room type
- *   directly (not just the 9 marketed on the website), so staff can block
- *   any of them, including ones not yet on the site.
+ * @file BlockRoomsClient — take rooms off sale on the website for a date range
+ * @description Pure website-side override: never writes to Anli and never
+ *   touches Ikoyi Apartments. Blocking a room type removes those units from
+ *   website availability, calendars, and checkout for every date from
+ *   startDate through endDate (inclusive), and displays the chosen reason to
+ *   website guests.
  */
 
 import { useEffect, useState } from "react";
 import { Lock, Loader2, Unlock } from "lucide-react";
-import { todayISO, addDaysISO } from "@/lib/utils";
+import { todayISO } from "@/lib/utils";
 
-interface AnliRoom {
-  id: number;
-  roomNumber: string;
-}
+const BLOCK_ALL_SENTINEL = 999;
 
-interface AnliRoomType {
+interface WebsiteRoomType {
   id: number;
+  slug: string;
   name: string;
-  rooms: AnliRoom[];
+  totalRooms: number | null;
 }
 
 interface RoomBlock {
@@ -32,14 +28,14 @@ interface RoomBlock {
   start_date: string;
   end_date: string;
   rooms_count: number;
-  room_numbers: string | null;
   reason: string | null;
+  internal_note: string | null;
   created_by: string;
   status: "active" | "cancelled";
   created_at: string;
 }
 
-type Mode = "entire" | "count" | "specific";
+type Mode = "entire" | "count";
 
 const REASON_PRESETS = [
   "Fully Booked / Sold Out",
@@ -50,15 +46,15 @@ const REASON_PRESETS = [
 ];
 
 export default function BlockRoomsClient() {
-  const [roomTypes, setRoomTypes] = useState<AnliRoomType[] | null>(null);
+  const [roomTypes, setRoomTypes] = useState<WebsiteRoomType[] | null>(null);
   const [roomTypeId, setRoomTypeId] = useState<number | null>(null);
   const [startDate, setStartDate] = useState(todayISO());
-  const [endDate, setEndDate] = useState(todayISO(1));
-  const [mode, setMode] = useState<Mode>("count");
-  const [roomsCountInput, setRoomsCountInput] = useState(""); // empty = show placeholder "1"
-  const [selectedRoomNumbers, setSelectedRoomNumbers] = useState<Set<string>>(new Set());
+  const [endDate, setEndDate] = useState(todayISO());
+  const [mode, setMode] = useState<Mode>("entire");
+  const [roomsCountInput, setRoomsCountInput] = useState(""); // empty = placeholder "1"
   const [reasonCategory, setReasonCategory] = useState(REASON_PRESETS[0]);
-  const [reasonNote, setReasonNote] = useState("");
+  const [customReason, setCustomReason] = useState("");
+  const [internalNote, setInternalNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -73,7 +69,7 @@ export default function BlockRoomsClient() {
         setRoomTypes(data.roomTypes);
         if (data.roomTypes[0]) setRoomTypeId(data.roomTypes[0].id);
       })
-      .catch(() => setError("Could not load room types from Anli."));
+      .catch(() => setError("Could not load room types."));
   }, []);
 
   function loadBlocks() {
@@ -86,15 +82,6 @@ export default function BlockRoomsClient() {
   useEffect(loadBlocks, []);
 
   const selectedType = roomTypes?.find((rt) => rt.id === roomTypeId) ?? null;
-
-  function toggleRoomNumber(roomNumber: string) {
-    setSelectedRoomNumbers((prev) => {
-      const next = new Set(prev);
-      if (next.has(roomNumber)) next.delete(roomNumber);
-      else next.add(roomNumber);
-      return next;
-    });
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -109,10 +96,10 @@ export default function BlockRoomsClient() {
         endDate,
         mode,
         reasonCategory,
-        reasonNote: reasonNote || undefined,
+        customReason: reasonCategory === "Other" ? customReason : undefined,
+        internalNote: internalNote || undefined,
       };
       if (mode === "count") body.roomsCount = Math.max(1, Number(roomsCountInput) || 1);
-      if (mode === "specific") body.roomNumbers = Array.from(selectedRoomNumbers);
 
       const res = await fetch("/api/admin/blocks", {
         method: "POST",
@@ -124,10 +111,12 @@ export default function BlockRoomsClient() {
         setError(data.error ?? "Could not create the block.");
         return;
       }
-      setSuccess(`Blocked ${data.block.rooms_count} room(s) of ${selectedType?.name} — ${startDate} → ${endDate}.`);
+      const qtyLabel =
+        data.block.rooms_count >= BLOCK_ALL_SENTINEL ? "all rooms" : `${data.block.rooms_count} room(s)`;
+      setSuccess(`Blocked ${qtyLabel} of ${selectedType?.name} on the website — ${startDate} to ${endDate} (inclusive).`);
       setRoomsCountInput("");
-      setSelectedRoomNumbers(new Set());
-      setReasonNote("");
+      setCustomReason("");
+      setInternalNote("");
       loadBlocks();
     } catch {
       setError("Could not reach the server — please try again.");
@@ -138,10 +127,13 @@ export default function BlockRoomsClient() {
 
   async function handleUnblock(id: number) {
     setCancellingId(id);
+    setError(null);
     try {
       const res = await fetch(`/api/admin/blocks/${id}`, { method: "DELETE" });
-      const data = await res.json().catch(() => ({}));
-      if (data.warning) setError(data.warning);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? "Could not remove block.");
+      }
       loadBlocks();
     } finally {
       setCancellingId(null);
@@ -153,17 +145,11 @@ export default function BlockRoomsClient() {
   return (
     <div>
       <h1 className="font-[family-name:var(--font-heading)] text-2xl text-dark tracking-[0.05em] uppercase font-light mb-1">
-        Block Rooms
+        Block Rooms (Website Only)
       </h1>
-      <p className="text-sm text-muted mb-4">
-        Takes rooms out of sale for a date range — creates a real hold in Anli, so the website, calendars, and
-        checkout all respect it immediately, same as any other reservation.
-      </p>
-
-      <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-6 max-w-2xl">
-        <strong>Heads up:</strong> front desk will see these in Anli as &ldquo;DO NOT CHECK IN — HOTEL HOLD&rdquo;
-        reservation cards, each with a Check-In button — that button does nothing useful, it&rsquo;s not a real
-        guest. Let your team know to ignore any card with that name.
+      <p className="text-sm text-muted mb-6 max-w-2xl">
+        Stops website guests from booking a room type for the selected dates and shows your reason on the site.
+        Never touches Anli, front-desk reservations, or Ikoyi Apartments.
       </p>
 
       {!roomTypes && !error && (
@@ -180,20 +166,21 @@ export default function BlockRoomsClient() {
               <select
                 id="block-room-type"
                 value={roomTypeId ?? ""}
-                onChange={(e) => {
-                  setRoomTypeId(Number(e.target.value));
-                  setSelectedRoomNumbers(new Set());
-                }}
+                onChange={(e) => setRoomTypeId(Number(e.target.value))}
                 className="w-full px-3 py-2.5 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
               >
                 {roomTypes.map((rt) => (
-                  <option key={rt.id} value={rt.id}>{rt.name} · {rt.rooms.length} room(s)</option>
+                  <option key={rt.id} value={rt.id}>
+                    {rt.name}{rt.totalRooms != null ? ` · ${rt.totalRooms} room(s)` : ""}
+                  </option>
                 ))}
               </select>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="label-uppercase text-[11px]" htmlFor="block-reason-category">Show As</label>
+              <label className="label-uppercase text-[11px]" htmlFor="block-reason-category">
+                Reason (Shown on Website)
+              </label>
               <select
                 id="block-reason-category"
                 value={reasonCategory}
@@ -207,32 +194,54 @@ export default function BlockRoomsClient() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {reasonCategory === "Other" && (
             <div className="flex flex-col gap-2">
-              <label className="label-uppercase text-[11px]" htmlFor="block-start">Start Date</label>
+              <label className="label-uppercase text-[11px]" htmlFor="block-custom-reason">
+                Custom Reason (Shown to Website Guests)
+              </label>
               <input
-                id="block-start"
-                type="date"
-                value={startDate}
-                min={todayISO()}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  if (endDate <= e.target.value) setEndDate(addDaysISO(e.target.value, 1));
-                }}
+                id="block-custom-reason"
+                type="text"
+                required
+                value={customReason}
+                onChange={(e) => setCustomReason(e.target.value)}
+                placeholder="e.g. Closed for private event"
                 className="w-full px-3 py-2.5 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
               />
             </div>
-            <div className="flex flex-col gap-2">
-              <label className="label-uppercase text-[11px]" htmlFor="block-end">End Date</label>
-              <input
-                id="block-end"
-                type="date"
-                value={endDate}
-                min={addDaysISO(startDate, 1)}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2.5 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
-              />
+          )}
+
+          <div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-2">
+                <label className="label-uppercase text-[11px]" htmlFor="block-start">Start Date</label>
+                <input
+                  id="block-start"
+                  type="date"
+                  value={startDate}
+                  min={todayISO()}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    if (endDate < e.target.value) setEndDate(e.target.value);
+                  }}
+                  className="w-full px-3 py-2.5 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="label-uppercase text-[11px]" htmlFor="block-end">End Date</label>
+                <input
+                  id="block-end"
+                  type="date"
+                  value={endDate}
+                  min={startDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full px-3 py-2.5 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
+                />
+              </div>
             </div>
+            <p className="text-[11px] text-muted mt-1.5">
+              Both dates are inclusive — e.g. 11th to 31st blocks every day from the 11th through the 31st in red on the calendar.
+            </p>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -240,61 +249,36 @@ export default function BlockRoomsClient() {
             <div className="flex flex-col gap-3 border border-border p-4">
               <label className="flex items-center gap-2 text-sm text-dark cursor-pointer">
                 <input type="radio" name="mode" checked={mode === "entire"} onChange={() => setMode("entire")} />
-                Entire room type — all {selectedType?.rooms.length ?? "—"} room(s)
+                Entire room type — block all{selectedType?.totalRooms != null ? ` ${selectedType.totalRooms}` : ""} room(s) on the website
               </label>
 
               <label className="flex items-center gap-2 text-sm text-dark cursor-pointer">
                 <input type="radio" name="mode" checked={mode === "count"} onChange={() => setMode("count")} />
-                A number of rooms (Anli assigns which)
+                A number of rooms (reduces website availability by this count)
               </label>
               {mode === "count" && (
                 <input
                   type="number"
                   min={1}
-                  max={selectedType?.rooms.length ?? 50}
+                  max={selectedType?.totalRooms ?? 50}
                   placeholder="1"
                   value={roomsCountInput}
                   onChange={(e) => setRoomsCountInput(e.target.value)}
                   className="ml-6 w-32 px-3 py-2 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
                 />
               )}
-
-              <label className="flex items-center gap-2 text-sm text-dark cursor-pointer">
-                <input type="radio" name="mode" checked={mode === "specific"} onChange={() => setMode("specific")} />
-                Specific rooms
-              </label>
-              {mode === "specific" && selectedType && (
-                <div className="ml-6 flex flex-wrap gap-2">
-                  {selectedType.rooms.map((r) => (
-                    <label
-                      key={r.id}
-                      className={`px-3 py-1.5 text-xs border cursor-pointer transition-colors ${
-                        selectedRoomNumbers.has(r.roomNumber)
-                          ? "bg-dark text-white border-dark"
-                          : "bg-white text-dark border-border hover:border-gold"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="sr-only"
-                        checked={selectedRoomNumbers.has(r.roomNumber)}
-                        onChange={() => toggleRoomNumber(r.roomNumber)}
-                      />
-                      {r.roomNumber}
-                    </label>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="label-uppercase text-[11px]" htmlFor="block-reason-note">Note (optional, for your own records)</label>
+            <label className="label-uppercase text-[11px]" htmlFor="block-internal-note">
+              Internal Note (optional, staff only — not shown to guests)
+            </label>
             <input
-              id="block-reason-note"
+              id="block-internal-note"
               type="text"
-              value={reasonNote}
-              onChange={(e) => setReasonNote(e.target.value)}
+              value={internalNote}
+              onChange={(e) => setInternalNote(e.target.value)}
               placeholder="e.g. Burst pipe in bathroom, held for Adeyemi wedding"
               className="w-full px-3 py-2.5 bg-white border border-border text-sm text-dark focus:outline-none focus:border-gold"
             />
@@ -306,7 +290,7 @@ export default function BlockRoomsClient() {
           <button type="submit" disabled={submitting} className="btn-primary w-full !py-3 disabled:opacity-60">
             <span className="flex items-center justify-center gap-2">
               <Lock size={15} />
-              {submitting ? "Blocking…" : "Block Rooms"}
+              {submitting ? "Blocking…" : "Block Rooms on Website"}
             </span>
           </button>
         </form>
@@ -328,42 +312,40 @@ export default function BlockRoomsClient() {
             <thead>
               <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
                 <th className="px-4 py-3 whitespace-nowrap">Room</th>
-                <th className="px-4 py-3 whitespace-nowrap">Dates</th>
+                <th className="px-4 py-3 whitespace-nowrap">Blocked Dates (Inclusive)</th>
                 <th className="px-4 py-3 whitespace-nowrap">Rooms</th>
-                <th className="px-4 py-3 whitespace-nowrap">Shown As</th>
+                <th className="px-4 py-3 whitespace-nowrap">Shown on Website</th>
+                <th className="px-4 py-3 whitespace-nowrap">Internal Note</th>
                 <th className="px-4 py-3 whitespace-nowrap">Blocked By</th>
                 <th className="px-4 py-3 whitespace-nowrap">Created</th>
                 <th className="px-4 py-3 whitespace-nowrap"></th>
               </tr>
             </thead>
             <tbody>
-              {activeBlocks.map((b) => {
-                const specificRooms: string[] = b.room_numbers ? JSON.parse(b.room_numbers) : [];
-                return (
-                  <tr key={b.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-3 whitespace-nowrap">{b.room_name}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">{b.start_date} → {b.end_date}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {b.rooms_count}
-                      {specificRooms.length > 0 ? ` (${specificRooms.join(", ")})` : ""}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted">{b.reason ?? "—"}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted">{b.created_by}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-xs text-muted">{b.created_at}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handleUnblock(b.id)}
-                        disabled={cancellingId === b.id}
-                        className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors disabled:opacity-50"
-                      >
-                        <Unlock size={13} />
-                        {cancellingId === b.id ? "Unblocking…" : "Unblock"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
+              {activeBlocks.map((b) => (
+                <tr key={b.id} className="border-b border-border last:border-0">
+                  <td className="px-4 py-3 whitespace-nowrap">{b.room_name}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{b.start_date} → {b.end_date}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {b.rooms_count >= BLOCK_ALL_SENTINEL ? "All rooms" : b.rooms_count}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-dark">{b.reason ?? "—"}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-muted">{b.internal_note ?? "—"}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-muted">{b.created_by}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-xs text-muted">{b.created_at}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleUnblock(b.id)}
+                      disabled={cancellingId === b.id}
+                      className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted hover:text-gold transition-colors disabled:opacity-50"
+                    >
+                      <Unlock size={13} />
+                      {cancellingId === b.id ? "Unblocking…" : "Unblock"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

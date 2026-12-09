@@ -23,9 +23,11 @@ const fadeUp = {
 export default function RoomsClient({
   rooms,
   soldOutBySlug,
+  blockReasonBySlug = {},
 }: {
   rooms: RoomDetails[];
   soldOutBySlug: Record<string, boolean>;
+  blockReasonBySlug?: Record<string, string>;
 }) {
   const [shareLabel, setShareLabel] = useState("Share");
 
@@ -105,7 +107,12 @@ export default function RoomsClient({
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 w-full justify-items-center"
           >
             {rooms.map((room) => (
-              <RoomCard key={room.name} room={room} soldOut={soldOutBySlug[room.slug] ?? false} />
+              <RoomCard
+                key={room.name}
+                room={room}
+                soldOut={soldOutBySlug[room.slug] ?? false}
+                blockReason={blockReasonBySlug[room.slug]}
+              />
             ))}
           </motion.div>
 

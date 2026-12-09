@@ -1,23 +1,24 @@
 /**
  * @file GET /api/availability — live room availability for a stay
  * @description Proxies the Channel Manager's live-availability endpoint per
- *   room (keeps the API key server-side). Rooms not yet mapped to a real Anli
- *   room-type id (or if the Channel Manager isn't reachable/configured) come
- *   back with `configured: false` and no live count, so the UI can still show
- *   the room with its static marketing price instead of breaking outright.
+ *   room (keeps the API key server-side) and applies any active website-side
+ *   room blocks from `room_blocks` (pure website override, never in Anli).
+ *   When a room is reduced to 0 availability and an active block covers the
+ *   dates, `blockReason` carries the admin's chosen website reason.
  */
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAllRooms, getEffectiveRoomTypeId } from "@/lib/rooms-data";
 import { getLiveAvailability, ChannelManagerError } from "@/lib/channel-manager";
 import { ONLINE_BOOKING_PAUSED } from "@/lib/booking-pause";
+import { BLOCK_ALL_SENTINEL, getRangeBlockSummary } from "@/lib/room-blocks";
 
 export interface AvailabilityResult {
   slug: string;
   name: string;
   price: string;
   configured: boolean;
-  /** The Anli room-type id actually used for this result (real once mapped, or a stable local one while CHANNEL_MANAGER_MOCK is on) — needed downstream to create the booking. */
+  /** The Anli room-type id actually used for this result — needed downstream to create the booking. */
   roomTypeId: number | null;
   roomsAvailable: number | null;
   nightlyRate: number | null;
@@ -25,6 +26,8 @@ export interface AvailabilityResult {
   available: boolean | null;
   /** True when online booking is paused site-wide (see booking-pause.ts). */
   paused?: boolean;
+  /** Website-only block reason when an active block covers these dates and leaves 0 rooms available. */
+  blockReason?: string | null;
 }
 
 export async function GET(request: NextRequest) {
@@ -52,6 +55,8 @@ export async function GET(request: NextRequest) {
         return { ...base, configured: false, roomTypeId: null, roomsAvailable: null, nightlyRate: null, totalPrice: null, available: null };
       }
 
+      const blockSummary = await getRangeBlockSummary(effectiveRoomTypeId, checkIn, checkOut);
+
       try {
         const live = await getLiveAvailability({
           roomTypeId: effectiveRoomTypeId,
@@ -59,17 +64,38 @@ export async function GET(request: NextRequest) {
           checkOutDate: checkOut,
         });
         const match = live.roomTypes.find((rt) => rt.roomTypeId === effectiveRoomTypeId) ?? live.roomTypes[0];
+        const anliAvailable = match?.roomsAvailable ?? 0;
+        const effectiveAvailable = Math.max(0, anliAvailable - blockSummary.maxBlockedUnits);
+        const isAvailable = (match?.available ?? false) && effectiveAvailable > 0;
+        const blockReason =
+          effectiveAvailable === 0 && blockSummary.maxBlockedUnits > 0 && blockSummary.reasons.length > 0
+            ? blockSummary.reasons.join(" · ")
+            : null;
+
         return {
           ...base,
           configured: true,
           roomTypeId: effectiveRoomTypeId,
-          roomsAvailable: match?.roomsAvailable ?? 0,
+          roomsAvailable: effectiveAvailable,
           nightlyRate: match?.nightlyRate ?? null,
           totalPrice: match?.totalPrice ?? null,
-          available: match?.available ?? false,
+          available: isAvailable,
+          blockReason,
         };
       } catch (err) {
         if (err instanceof ChannelManagerError) {
+          if (blockSummary.maxBlockedUnits >= BLOCK_ALL_SENTINEL) {
+            return {
+              ...base,
+              configured: true,
+              roomTypeId: effectiveRoomTypeId,
+              roomsAvailable: 0,
+              nightlyRate: null,
+              totalPrice: null,
+              available: false,
+              blockReason: blockSummary.reasons.join(" · ") || null,
+            };
+          }
           return { ...base, configured: false, roomTypeId: null, roomsAvailable: null, nightlyRate: null, totalPrice: null, available: null };
         }
         throw err;

@@ -117,11 +117,15 @@ export default function RoomBookingPanel({ room }: { room: RoomDetails }) {
             <div className="pt-4 border-t border-border">
               {result.configured ? (
                 <>
-                  <div className="flex items-center justify-between mb-3 text-sm">
-                    <span className={soldOut ? "text-red-600" : "text-emerald-700"}>
-                      {soldOut ? "Fully booked for these dates" : `${result.roomsAvailable} room${result.roomsAvailable === 1 ? "" : "s"} available`}
+                  <div className="flex items-center justify-between mb-3 text-sm gap-3">
+                    <span className={soldOut ? "text-red-600 font-medium" : "text-emerald-700"}>
+                      {soldOut
+                        ? (result.blockReason || "Fully booked for these dates")
+                        : `${result.roomsAvailable} room${result.roomsAvailable === 1 ? "" : "s"} available`}
                     </span>
-                    {result.totalPrice != null && <span className="font-medium text-dark">₦{result.totalPrice.toLocaleString()} total</span>}
+                    {!soldOut && result.totalPrice != null && (
+                      <span className="font-medium text-dark whitespace-nowrap">₦{result.totalPrice.toLocaleString()} total</span>
+                    )}
                   </div>
                   <button
                     type="button"

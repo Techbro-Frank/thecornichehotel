@@ -14,16 +14,15 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Today (or N days from today) as YYYY-MM-DD, for date input `min`/default values. */
+/** Today (or N days from today) in Lagos time as YYYY-MM-DD, for date input `min`/default values. */
 export function todayISO(offsetDays = 0): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().split("T")[0];
+  const lagosToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
+  return offsetDays === 0 ? lagosToday : addDaysISO(lagosToday, offsetDays);
 }
 
-/** A YYYY-MM-DD date string, N days later, also as YYYY-MM-DD. */
+/** A YYYY-MM-DD date string, N days later, also as YYYY-MM-DD (timezone-safe UTC math). */
 export function addDaysISO(dateISO: string, days: number): string {
-  const d = new Date(`${dateISO}T00:00:00`);
-  d.setDate(d.getDate() + days);
+  const d = new Date(`${dateISO}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().split("T")[0];
 }

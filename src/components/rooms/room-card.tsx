@@ -23,11 +23,14 @@ export default function RoomCard({
   room,
   compact = false,
   soldOut = false,
+  blockReason,
 }: {
   room: RoomDetails;
   compact?: boolean;
-  /** True when live Anli availability for today -> tomorrow is genuinely zero for this room. */
+  /** True when live availability (after website blocks) for today -> tomorrow is zero. */
   soldOut?: boolean;
+  /** Optional website block reason when blocked out today. */
+  blockReason?: string;
 }) {
   return (
     <motion.div variants={roomCardVariants} className="flex flex-col bg-white border border-[#E6DED5]/40 hover:shadow-card transition-all duration-300 w-full">
@@ -77,13 +80,14 @@ export default function RoomCard({
         <div className={compact ? "flex flex-col gap-2 w-full" : "flex gap-3 w-full justify-center"}>
           {soldOut ? (
             <span
+              title={blockReason || "Fully Booked"}
               className={
                 compact
-                  ? "w-full flex items-center justify-center border border-red-200 bg-red-50 text-red-700 text-[10px] font-medium uppercase tracking-[0.1em] py-2"
-                  : "flex-1 flex items-center justify-center border border-red-200 bg-red-50 text-red-700 text-[11px] font-medium uppercase tracking-[0.12em] py-3"
+                  ? "w-full flex items-center justify-center border border-red-200 bg-red-50 text-red-700 text-[10px] font-medium uppercase tracking-[0.1em] py-2 px-2 text-center"
+                  : "flex-1 flex items-center justify-center border border-red-200 bg-red-50 text-red-700 text-[11px] font-medium uppercase tracking-[0.12em] py-3 px-2 text-center"
               }
             >
-              Fully Booked
+              {blockReason || "Fully Booked"}
             </span>
           ) : (
             <Link
