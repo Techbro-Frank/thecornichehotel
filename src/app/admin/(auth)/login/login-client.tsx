@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, KeyRound } from "lucide-react";
+import { Lock, Mail, KeyRound, ArrowLeft } from "lucide-react";
 
 export default function LoginClient() {
   const router = useRouter();
@@ -87,6 +88,16 @@ export default function LoginClient() {
             <span>{loading ? "Logging in…" : "Log In"}</span>
           </button>
         </form>
+
+        <div className="mt-6 text-center">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted hover:text-gold transition-colors"
+          >
+            <ArrowLeft size={13} />
+            Back to Website
+          </Link>
+        </div>
       </div>
     </main>
   );

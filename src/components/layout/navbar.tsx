@@ -13,7 +13,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ShoppingBag, ArrowRight } from "lucide-react";
+import { Menu, X, ShoppingBag, ArrowRight, LogIn } from "lucide-react";
 import { NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/contexts/cart-context";
@@ -237,6 +237,18 @@ export default function Navbar() {
                 }}
               >
                 Book Now
+              </Link>
+
+              <Link
+                href="/admin/login"
+                className={cn(
+                  "p-1.5 transition-colors",
+                  isScrolled ? "text-dark hover:text-gold" : "text-white hover:text-white/80"
+                )}
+                aria-label="Staff Login"
+                title="Staff Login"
+              >
+                <LogIn size={19} />
               </Link>
 
               {/* Mobile Menu Toggle — only opens; the overlay owns its own
