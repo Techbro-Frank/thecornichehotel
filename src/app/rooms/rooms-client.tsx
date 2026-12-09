@@ -20,7 +20,13 @@ const fadeUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94] as const } },
 };
 
-export default function RoomsClient({ rooms }: { rooms: RoomDetails[] }) {
+export default function RoomsClient({
+  rooms,
+  soldOutBySlug,
+}: {
+  rooms: RoomDetails[];
+  soldOutBySlug: Record<string, boolean>;
+}) {
   const [shareLabel, setShareLabel] = useState("Share");
 
   const handleShare = async () => {
@@ -99,7 +105,7 @@ export default function RoomsClient({ rooms }: { rooms: RoomDetails[] }) {
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 w-full justify-items-center"
           >
             {rooms.map((room) => (
-              <RoomCard key={room.name} room={room} />
+              <RoomCard key={room.name} room={room} soldOut={soldOutBySlug[room.slug] ?? false} />
             ))}
           </motion.div>
 

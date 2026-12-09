@@ -133,6 +133,23 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
   return res.rows[0] ? (res.rows[0] as unknown as Order) : undefined;
 }
 
+/** Full booking history for the admin panel — every order with its line items attached. */
+export async function getAllOrders(): Promise<(Order & { items: OrderItem[] })[]> {
+  const db = await getDb();
+  const ordersRes = await db.execute("SELECT * FROM orders ORDER BY created_at DESC");
+  const itemsRes = await db.execute("SELECT * FROM order_items ORDER BY id ASC");
+  const itemsByOrder = new Map<string, OrderItem[]>();
+  for (const row of itemsRes.rows as unknown as OrderItem[]) {
+    const list = itemsByOrder.get(row.order_id) ?? [];
+    list.push(row);
+    itemsByOrder.set(row.order_id, list);
+  }
+  return (ordersRes.rows as unknown as Order[]).map((order) => ({
+    ...order,
+    items: itemsByOrder.get(order.id) ?? [],
+  }));
+}
+
 export async function getOrderByReference(paystackReference: string): Promise<Order | undefined> {
   const db = await getDb();
   const res = await db.execute({

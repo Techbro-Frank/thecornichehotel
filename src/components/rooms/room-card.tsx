@@ -19,7 +19,16 @@ export const roomCardVariants = {
   visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] as const } },
 };
 
-export default function RoomCard({ room, compact = false }: { room: RoomDetails; compact?: boolean }) {
+export default function RoomCard({
+  room,
+  compact = false,
+  soldOut = false,
+}: {
+  room: RoomDetails;
+  compact?: boolean;
+  /** True when live Anli availability for today -> tomorrow is genuinely zero for this room. */
+  soldOut?: boolean;
+}) {
   return (
     <motion.div variants={roomCardVariants} className="flex flex-col bg-white border border-[#E6DED5]/40 hover:shadow-card transition-all duration-300 w-full">
       <HoverImageCard
@@ -66,16 +75,28 @@ export default function RoomCard({ room, compact = false }: { room: RoomDetails;
 
         {/* CTA Buttons */}
         <div className={compact ? "flex flex-col gap-2 w-full" : "flex gap-3 w-full justify-center"}>
-          <Link
-            href="/book"
-            className={
-              compact
-                ? "w-full border border-[#CFA785] hover:bg-[#CFA785] hover:text-black transition-colors duration-300 text-[10px] font-medium uppercase tracking-[0.1em] py-2"
-                : "flex-1 border border-[#CFA785] hover:bg-[#CFA785] hover:text-black transition-colors duration-300 text-[11px] font-medium uppercase tracking-[0.12em] py-3"
-            }
-          >
-            Book Now
-          </Link>
+          {soldOut ? (
+            <span
+              className={
+                compact
+                  ? "w-full flex items-center justify-center border border-red-200 bg-red-50 text-red-700 text-[10px] font-medium uppercase tracking-[0.1em] py-2"
+                  : "flex-1 flex items-center justify-center border border-red-200 bg-red-50 text-red-700 text-[11px] font-medium uppercase tracking-[0.12em] py-3"
+              }
+            >
+              Fully Booked
+            </span>
+          ) : (
+            <Link
+              href="/book"
+              className={
+                compact
+                  ? "w-full border border-[#CFA785] hover:bg-[#CFA785] hover:text-black transition-colors duration-300 text-[10px] font-medium uppercase tracking-[0.1em] py-2"
+                  : "flex-1 border border-[#CFA785] hover:bg-[#CFA785] hover:text-black transition-colors duration-300 text-[11px] font-medium uppercase tracking-[0.12em] py-3"
+              }
+            >
+              Book Now
+            </Link>
+          )}
           <div
             className={
               compact

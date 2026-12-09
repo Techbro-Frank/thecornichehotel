@@ -13,7 +13,6 @@ import path from "path";
 import { createClient, type Client } from "@libsql/client";
 
 declare global {
-  // eslint-disable-next-line no-var
   var __corniche_db__: Promise<Client> | undefined;
 }
 
@@ -75,10 +74,34 @@ async function createDb(): Promise<Client> {
       is_read INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`,
+    `CREATE TABLE IF NOT EXISTS room_blocks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      room_slug TEXT NOT NULL,
+      room_name TEXT NOT NULL,
+      anli_room_type_id INTEGER NOT NULL,
+      start_date TEXT NOT NULL,
+      end_date TEXT NOT NULL,
+      rooms_count INTEGER NOT NULL,
+      room_numbers TEXT,
+      reason TEXT,
+      anli_booking_codes TEXT NOT NULL,
+      created_by TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','cancelled')),
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      cancelled_at TEXT
+    )`,
   ];
 
   for (const sql of statements) {
     await client.execute(sql);
+  }
+
+  // CREATE TABLE IF NOT EXISTS doesn't add columns to a table that already
+  // exists — this one post-dates the original room_blocks table.
+  try {
+    await client.execute("ALTER TABLE room_blocks ADD COLUMN room_numbers TEXT");
+  } catch {
+    // already has the column — fine
   }
 
   return client;

@@ -269,6 +269,12 @@ export default function Footer({ hideNewsletter = false }: { hideNewsletter?: bo
           <p className="text-[12px] text-white/30 tracking-wide">
             Designed with elegance in Lagos, Nigeria
           </p>
+          <Link
+            href="/admin/login"
+            className="text-[12px] text-white/20 hover:text-white/50 tracking-wide transition-colors"
+          >
+            Staff Login
+          </Link>
         </div>
       </div>
     </footer>
