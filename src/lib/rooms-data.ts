@@ -40,7 +40,7 @@ const SHARED_SUITE_DESCRIPTION =
   "A vast 45m² dwelling, the suite consists of a bedroom and living room. As the perfect finishing touch, the Corniche Hotel attentively welcomes you with a bottle of champagne and fine chocolates to enjoy as you curl up comfortably on your sofa… Equipped with the latest technology (Bluetooth speakers, 55’’ flat-screen TV, free WIFI access), it also has a cooker, microwave and a kettle with an unlimited selection of teas and coffees. In the bathroom, Japanese bath, separated shower, anti-fog mirror, and amenities by The Corniche.";
 
 const sharedSuiteFeatures = (label: string): string[] => [
-  `${label} of 45m² for 4 pax max`,
+  `${label} of 45m² for 2 pax max`,
   "Double Queen size bed 180x200",
   "Sofa bed",
   "Computer-sized safe",
@@ -195,7 +195,7 @@ const ROOM_CONFIGS: RoomConfig[] = [
     price: "From ₦180,000 / Night",
     anliRoomTypeId: 18, // Anli room type "Studio Apartment"
     size: 45,
-    maxAdults: 4,
+    maxAdults: 2,
     maxChildren: 1,
     description: SHARED_SUITE_DESCRIPTION,
     features: sharedSuiteFeatures("Studio Apartment"),
@@ -207,7 +207,7 @@ const ROOM_CONFIGS: RoomConfig[] = [
     price: "From ₦270,000 / Night",
     anliRoomTypeId: 90, // Anli room type "Presidential Suite"
     size: 45,
-    maxAdults: 4,
+    maxAdults: 2,
     maxChildren: 1,
     description: SHARED_SUITE_DESCRIPTION,
     features: sharedSuiteFeatures("Presidential Suite"),
@@ -219,7 +219,7 @@ const ROOM_CONFIGS: RoomConfig[] = [
     price: "From ₦250,000 / Night",
     anliRoomTypeId: 89, // Anli room type "Signature Suite"
     size: 45,
-    maxAdults: 4,
+    maxAdults: 2,
     maxChildren: 1,
     description: SHARED_SUITE_DESCRIPTION,
     features: sharedSuiteFeatures("Signature Suite"),
@@ -231,7 +231,7 @@ const ROOM_CONFIGS: RoomConfig[] = [
     price: "From ₦200,000 / Night",
     anliRoomTypeId: 88, // Anli room type "Executive Suite"
     size: 45,
-    maxAdults: 4,
+    maxAdults: 2,
     maxChildren: 1,
     description: SHARED_SUITE_DESCRIPTION,
     features: sharedSuiteFeatures("Executive Suite"),
@@ -243,7 +243,7 @@ const ROOM_CONFIGS: RoomConfig[] = [
     price: "From ₦170,000 / Night",
     anliRoomTypeId: 87, // Anli room type "Signature Room"
     size: 45,
-    maxAdults: 4,
+    maxAdults: 2,
     maxChildren: 1,
     description: SHARED_SUITE_DESCRIPTION,
     features: sharedSuiteFeatures("Signature Room"),
@@ -255,7 +255,7 @@ const ROOM_CONFIGS: RoomConfig[] = [
     price: "From ₦150,000 / Night",
     anliRoomTypeId: 86, // Anli room type "King's Room"
     size: 45,
-    maxAdults: 4,
+    maxAdults: 2,
     maxChildren: 1,
     description: SHARED_SUITE_DESCRIPTION,
     features: sharedSuiteFeatures("Kings Room"),
