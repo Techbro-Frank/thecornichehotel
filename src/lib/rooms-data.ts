@@ -42,7 +42,7 @@ const SHARED_SUITE_DESCRIPTION =
 const sharedSuiteFeatures = (label: string): string[] => [
   `${label} of 45m² for 2 pax max`,
   "Double Queen size bed 180x200",
-  "Sofa bed",
+  "Sofa",
   "Computer-sized safe",
   "Hospitality tray: tea-coffee with kettle",
   "Deluxe minibar",
