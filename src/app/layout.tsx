@@ -13,6 +13,7 @@ import QueryProvider from "@/providers/query-provider";
 import { CartProvider } from "@/contexts/cart-context";
 import JsonLd from "@/components/seo/json-ld";
 import WhatsAppFloatButton from "@/components/shared/whatsapp-float-button";
+import { Analytics } from "@vercel/analytics/next";
 import { buildHotelSchema, DEFAULT_OG_IMAGE, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -94,6 +95,7 @@ export default function RootLayout({
           </CartProvider>
         </QueryProvider>
         <WhatsAppFloatButton />
+        <Analytics />
       </body>
     </html>
   );
